@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>串口通讯工具</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #1a1a2e;
+            color: #eee;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .terminal {
+            background-color: #0f0f1a;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 15px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 14px;
+            height: 400px;
+            overflow-y: auto;
+            color: #00ff88;
+        }
+        .terminal .tx {
+            color: #ffcc00;
+        }
+        .terminal .rx {
+            color: #00ff88;
+        }
+        .terminal .system {
+            color: #8888ff;
+        }
+        .form-control, .form-select {
+            background-color: #2a2a4a;
+            border-color: #444;
+            color: #eee;
+        }
+        .form-control:focus, .form-select:focus {
+            background-color: #2a2a4a;
+            border-color: #666;
+            color: #eee;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #5a6fd6 0%, #6a4190 100%);
+        }
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            border: none;
+        }
+        .btn-success:hover {
+            background: linear-gradient(135deg, #0f8a7f 0%, #32d46e 100%);
+        }
+        .btn-danger {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+            border: none;
+        }
+        .btn-danger:hover {
+            background: linear-gradient(135deg, #d62d41 0%, #e0523c 100%);
+        }
+        .btn-secondary {
+            background: linear-gradient(135deg, #4a4a6a 0%, #5a5a7a 100%);
+            border: none;
+        }
+        .btn-secondary:hover {
+            background: linear-gradient(135deg, #3a3a5a 0%, #4a4a6a 100%);
+        }
+        .card {
+            background-color: #252540;
+            border: 1px solid #333;
+            border-radius: 12px;
+        }
+        .card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-bottom: 1px solid #333;
+            border-radius: 12px 12px 0 0 !important;
+        }
+        .status-connected {
+            color: #38ef7d;
+        }
+        .status-disconnected {
+            color: #f45c43;
+        }
+        .progress-bar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .nav-tabs .nav-link {
+            color: #aaa;
+            border: none;
+        }
+        .nav-tabs .nav-link.active {
+            background-color: #252540;
+            color: #fff;
+            border-bottom: 2px solid #667eea;
+        }
+        .nav-tabs {
+            border-bottom: 1px solid #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-4">
+        <div class="row mb-4">
+            <div class="col-12">
+                <h1 class="text-center mb-2">
+                    <span class="bg-gradient-to-r from-purple-500 to-pink-500 bg-clip-text text-transparent">
+                        串口通讯工具
+                    </span>
+                </h1>
+                <p class="text-center text-muted">Serial Communication Tool</p>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-4 mb-4">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">连接设置</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label">串口状态</label>
+                            <div id="connection-status" class="status-disconnected fw-bold">
+                                <i class="bi bi-circle-fill me-2"></i>未连接
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">端口</label>
+                            <select class="form-select" id="port-select">
+                                <option value="COM4" selected>COM4</option>
+                            </select>
+                            <button class="btn btn-sm btn-secondary mt-2" onclick="refreshPorts()">
+                                刷新端口
+                            </button>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">波特率</label>
+                            <select class="form-select" id="baudrate-select">
+                                <option value="9600">9600</option>
+                                <option value="19200">19200</option>
+                                <option value="38400">38400</option>
+                                <option value="57600">57600</option>
+                                <option value="115200" selected>115200</option>
+                                <option value="230400">230400</option>
+                                <option value="460800">460800</option>
+                                <option value="921600">921600</option>
+                            </select>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-success" id="connect-btn" onclick="connectSerial()">
+                                连接
+                            </button>
+                            <button class="btn btn-danger" id="disconnect-btn" onclick="disconnectSerial()" disabled>
+                                断开连接
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-8 mb-4">
+                <div class="card h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">数据接收</h5>
+                        <button class="btn btn-sm btn-secondary" onclick="clearTerminal()">
+                            清空
+                        </button>
+                    </div>
+                    <div class="card-body p-2">
+                        <div id="terminal" class="terminal"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <ul class="nav nav-tabs card-header-tabs" id="command-tabs">
+                            <li class="nav-item">
+                                <a class="nav-link active" id="single-tab" data-bs-toggle="tab" href="#single-command">
+                                    单条命令
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" id="batch-tab" data-bs-toggle="tab" href="#batch-commands">
+                                    批量发送
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="card-body">
+                        <div class="tab-content" id="command-tabs-content">
+                            <div class="tab-pane fade show active" id="single-command">
+                                <div class="d-flex gap-2">
+                                    <input type="text" class="form-control" id="command-input" 
+                                           placeholder="输入命令，按回车发送..." 
+                                           onkeypress="handleCommandKeypress(event)">
+                                    <button class="btn btn-primary" onclick="sendCommand()">
+                                        发送
+                                    </button>
+                                </div>
+                                <div class="form-check mt-2">
+                                    <input class="form-check-input" type="checkbox" id="add-newline" checked>
+                                    <label class="form-check-label" for="add-newline">
+                                        自动添加换行符 (\n)
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="tab-pane fade" id="batch-commands">
+                                <div class="mb-3">
+                                    <label class="form-label">批量命令（每行一个命令，按顺序发送）</label>
+                                    <textarea class="form-control" id="batch-commands-input" rows="6"
+                                              placeholder="AT
+AT+CGMI
+AT+CGMM
+AT+CSQ"></textarea>
+                                </div>
+                                <div class="mb-3">
+                                    <div id="batch-progress-container" style="display: none;">
+                                        <label class="form-label">发送进度: <span id="batch-progress-text">0/0</span></label>
+                                        <div class="progress mb-2">
+                                            <div class="progress-bar" id="batch-progress-bar" 
+                                                 role="progressbar" style="width: 0%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <button class="btn btn-primary" id="start-batch-btn" onclick="startBatch()">
+                                        开始发送
+                                    </button>
+                                    <button class="btn btn-danger" id="stop-batch-btn" onclick="stopBatch()" disabled>
+                                        停止发送
+                                    </button>
+                                    <button class="btn btn-secondary" onclick="clearBatchCommands()">
+                                        清空
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let isConnected = false;
+        let eventSource = null;
+        let commandHistory = [];
+        let historyIndex = -1;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            refreshPorts();
+            getStatus();
+            initEventSource();
+        });
+
+        function refreshPorts() {
+            fetch('/api/ports')
+                .then(response => response.json())
+                .then(data => {
+                    const select = document.getElementById('port-select');
+                    select.innerHTML = '';
+                    
+                    if (data.ports.length === 0) {
+                        const option = document.createElement('option');
+                        option.value = 'COM4';
+                        option.textContent = 'COM4 (默认)';
+                        option.selected = true;
+                        select.appendChild(option);
+                    } else {
+                        data.ports.forEach(port => {
+                            const option = document.createElement('option');
+                            option.value = port;
+                            option.textContent = port;
+                            if (port === 'COM4') {
+                                option.selected = true;
+                            }
+                            select.appendChild(option);
+                        });
+                    }
+                })
+                .catch(error => {
+                    console.error('获取端口列表失败:', error);
+                    addTerminalMessage('[系统] 获取端口列表失败\n', 'system');
+                });
+        }
+
+        function getStatus() {
+            fetch('/api/status')
+                .then(response => response.json())
+                .then(data => {
+                    updateConnectionStatus(data.is_connected);
+                    updateBatchUI(data.is_batch_running);
+                })
+                .catch(error => {
+                    console.error('获取状态失败:', error);
+                });
+        }
+
+        function connectSerial() {
+            const port = document.getElementById('port-select').value;
+            const baudrate = document.getElementById('baudrate-select').value;
+
+            fetch('/api/connect', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    port: port,
+                    baudrate: parseInt(baudrate)
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    updateConnectionStatus(true);
+                    addTerminalMessage(`[系统] 已连接到 ${port} @ ${baudrate}bps\n`, 'system');
+                } else {
+                    addTerminalMessage(`[系统] 连接失败: ${data.message}\n`, 'system');
+                }
+            })
+            .catch(error => {
+                console.error('连接失败:', error);
+                addTerminalMessage('[系统] 连接失败: 网络错误\n', 'system');
+            });
+        }
+
+        function disconnectSerial() {
+            fetch('/api/disconnect', {
+                method: 'POST'
+            })
+            .then(response => response.json())
+            .then(data => {
+                updateConnectionStatus(false);
+                addTerminalMessage('[系统] 已断开连接\n', 'system');
+            })
+            .catch(error => {
+                console.error('断开连接失败:', error);
+            });
+        }
+
+        function updateConnectionStatus(connected) {
+            isConnected = connected;
+            const statusEl = document.getElementById('connection-status');
+            const connectBtn = document.getElementById('connect-btn');
+            const disconnectBtn = document.getElementById('disconnect-btn');
+
+            if (connected) {
+                statusEl.className = 'status-connected fw-bold';
+                statusEl.innerHTML = '<i class="bi bi-circle-fill me-2"></i>已连接';
+                connectBtn.disabled = true;
+                disconnectBtn.disabled = false;
+            } else {
+                statusEl.className = 'status-disconnected fw-bold';
+                statusEl.innerHTML = '<i class="bi bi-circle-fill me-2"></i>未连接';
+                connectBtn.disabled = false;
+                disconnectBtn.disabled = true;
+            }
+        }
+
+        function sendCommand() {
+            if (!isConnected) {
+                addTerminalMessage('[系统] 请先连接串口\n', 'system');
+                return;
+            }
+
+            const command = document.getElementById('command-input').value.trim();
+            if (!command) {
+                return;
+            }
+
+            const addNewline = document.getElementById('add-newline').checked;
+
+            fetch('/api/send', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    command: command,
+                    add_newline: addNewline
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const displayCommand = addNewline ? command + '\\n' : command;
+                    addTerminalMessage(`[发送] ${displayCommand}\n`, 'tx');
+                    commandHistory.push(command);
+                    historyIndex = commandHistory.length;
+                } else {
+                    addTerminalMessage(`[系统] 发送失败: ${data.message}\n`, 'system');
+                }
+            })
+            .catch(error => {
+                console.error('发送失败:', error);
+                addTerminalMessage('[系统] 发送失败: 网络错误\n', 'system');
+            });
+
+            document.getElementById('command-input').value = '';
+        }
+
+        function handleCommandKeypress(event) {
+            if (event.key === 'Enter') {
+                sendCommand();
+            } else if (event.key === 'ArrowUp') {
+                if (historyIndex > 0) {
+                    historyIndex--;
+                    document.getElementById('command-input').value = commandHistory[historyIndex];
+                }
+                event.preventDefault();
+            } else if (event.key === 'ArrowDown') {
+                if (historyIndex < commandHistory.length - 1) {
+                    historyIndex++;
+                    document.getElementById('command-input').value = commandHistory[historyIndex];
+                } else {
+                    historyIndex = commandHistory.length;
+                    document.getElementById('command-input').value = '';
+                }
+                event.preventDefault();
+            }
+        }
+
+        function startBatch() {
+            if (!isConnected) {
+                addTerminalMessage('[系统] 请先连接串口\n', 'system');
+                return;
+            }
+
+            const commands = document.getElementById('batch-commands-input').value;
+            if (!commands.trim()) {
+                addTerminalMessage('[系统] 请输入批量命令\n', 'system');
+                return;
+            }
+
+            fetch('/api/batch', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    commands: commands
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    addTerminalMessage(`[系统] 开始批量发送 ${data.total_commands} 条命令\n`, 'system');
+                    updateBatchUI(true);
+                } else {
+                    addTerminalMessage(`[系统] 批量发送失败: ${data.message}\n`, 'system');
+                }
+            })
+            .catch(error => {
+                console.error('批量发送失败:', error);
+                addTerminalMessage('[系统] 批量发送失败: 网络错误\n', 'system');
+            });
+        }
+
+        function stopBatch() {
+            fetch('/api/batch/stop', {
+                method: 'POST'
+            })
+            .then(response => response.json())
+            .then(data => {
+                addTerminalMessage('[系统] 批量发送已停止\n', 'system');
+                updateBatchUI(false);
+            })
+            .catch(error => {
+                console.error('停止批量发送失败:', error);
+            });
+        }
+
+        function updateBatchUI(isRunning) {
+            const startBtn = document.getElementById('start-batch-btn');
+            const stopBtn = document.getElementById('stop-batch-btn');
+            const progressContainer = document.getElementById('batch-progress-container');
+
+            if (isRunning) {
+                startBtn.disabled = true;
+                stopBtn.disabled = false;
+                progressContainer.style.display = 'block';
+            } else {
+                startBtn.disabled = false;
+                stopBtn.disabled = true;
+            }
+        }
+
+        function updateBatchProgress(current, total) {
+            const progressText = document.getElementById('batch-progress-text');
+            const progressBar = document.getElementById('batch-progress-bar');
+            const progressContainer = document.getElementById('batch-progress-container');
+
+            progressContainer.style.display = 'block';
+            progressText.textContent = `${current}/${total}`;
+            progressBar.style.width = `${(current / total) * 100}%`;
+        }
+
+        function clearBatchCommands() {
+            document.getElementById('batch-commands-input').value = '';
+        }
+
+        function addTerminalMessage(message, type) {
+            const terminal = document.getElementById('terminal');
+            const span = document.createElement('span');
+            span.className = type;
+            span.textContent = message;
+            terminal.appendChild(span);
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+
+        function clearTerminal() {
+            document.getElementById('terminal').innerHTML = '';
+        }
+
+        function initEventSource() {
+            if (eventSource) {
+                eventSource.close();
+            }
+
+            eventSource = new EventSource('/api/stream');
+
+            eventSource.onmessage = function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    
+                    if (data.type === 'data') {
+                        addTerminalMessage(data.content, 'rx');
+                    } else if (data.type === 'progress') {
+                        addTerminalMessage(`[进度] 正在发送第 ${data.current}/${data.total} 条命令: ${data.command}\n`, 'system');
+                        addTerminalMessage(`[发送] ${data.command}\n`, 'tx');
+                        updateBatchProgress(data.current, data.total);
+                    } else if (data.type === 'batch_complete') {
+                        addTerminalMessage('[系统] 批量发送完成\n', 'system');
+                        updateBatchUI(false);
+                    }
+                } catch (e) {
+                    console.error('解析 SSE 数据失败:', e);
+                }
+            };
+
+            eventSource.onerror = function(event) {
+                console.error('SSE 连接错误:', event);
+                setTimeout(initEventSource, 3000);
+            };
+        }
+    </script>
+</body>
+</html>
