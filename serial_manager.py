@@ -16,6 +16,8 @@ class SerialManager:
         self.on_data_received: Optional[Callable] = None
         self.on_batch_complete: Optional[Callable] = None
         self.on_batch_progress: Optional[Callable] = None
+        self._response_received: bool = False
+        self._response_lock: threading.Lock = threading.Lock()
 
     def get_available_ports(self) -> List[str]:
         """获取可用的串口列表"""
@@ -114,6 +116,7 @@ class SerialManager:
                         command
                     )
                 
+                self._set_response_received(False)
                 self.send_command(command)
                 
                 timeout = 5.0
@@ -139,7 +142,16 @@ class SerialManager:
 
     def _check_response_received(self) -> bool:
         """检查是否收到响应"""
-        return False
+        with self._response_lock:
+            if self._response_received:
+                self._response_received = False
+                return True
+            return False
+
+    def _set_response_received(self, received: bool = True) -> None:
+        """设置响应接收状态"""
+        with self._response_lock:
+            self._response_received = received
 
     def _receive_loop(self) -> None:
         """接收数据循环"""
@@ -153,6 +165,7 @@ class SerialManager:
                     if b'\n' in buffer or len(buffer) > 1024:
                         try:
                             text = buffer.decode('utf-8', errors='replace')
+                            self._set_response_received(True)
                             if self.on_data_received:
                                 self.on_data_received(text)
                             buffer = b''

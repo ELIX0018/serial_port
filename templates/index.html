@@ -282,39 +282,43 @@ AT+CSQ"></textarea>
         let historyIndex = -1;
 
         document.addEventListener('DOMContentLoaded', function() {
-            refreshPorts();
+            initPortSelect();
             getStatus();
             initEventSource();
         });
 
-        function refreshPorts() {
+        function initPortSelect() {
+            const select = document.getElementById('port-select');
+            select.innerHTML = '';
+            
+            const ports = ['COM1', 'COM2', 'COM3', 'COM4', 'COM5', 'COM6', 'COM7', 'COM8'];
+            ports.forEach(port => {
+                const option = document.createElement('option');
+                option.value = port;
+                option.textContent = port;
+                if (port === 'COM4') {
+                    option.selected = true;
+                }
+                select.appendChild(option);
+            });
+            
             fetch('/api/ports')
                 .then(response => response.json())
                 .then(data => {
-                    const select = document.getElementById('port-select');
-                    select.innerHTML = '';
-                    
-                    if (data.ports.length === 0) {
-                        const option = document.createElement('option');
-                        option.value = 'COM4';
-                        option.textContent = 'COM4 (默认)';
-                        option.selected = true;
-                        select.appendChild(option);
-                    } else {
-                        data.ports.forEach(port => {
-                            const option = document.createElement('option');
-                            option.value = port;
-                            option.textContent = port;
-                            if (port === 'COM4') {
-                                option.selected = true;
+                    if (data.ports.length > 0) {
+                        data.ports.forEach(availablePort => {
+                            const options = select.options;
+                            for (let i = 0; i < options.length; i++) {
+                                if (options[i].value === availablePort) {
+                                    options[i].textContent = availablePort + ' (可用)';
+                                    break;
+                                }
                             }
-                            select.appendChild(option);
                         });
                     }
                 })
                 .catch(error => {
-                    console.error('获取端口列表失败:', error);
-                    addTerminalMessage('[系统] 获取端口列表失败\n', 'system');
+                    console.error('获取可用端口失败:', error);
                 });
         }
 
