@@ -122,6 +122,7 @@ def send_command():
     
     data = request.json
     command = data.get('command', '')
+    add_newline = data.get('add_newline', True)
     
     if not command:
         return jsonify({
@@ -129,7 +130,7 @@ def send_command():
             'message': '命令不能为空'
         }), 400
     
-    success = serial_manager.send_command(command)
+    success = serial_manager.send_command(command, add_newline=add_newline)
     
     return jsonify({
         'success': success,

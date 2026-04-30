@@ -18,18 +18,35 @@
             padding: 15px;
             font-family: 'Consolas', 'Monaco', monospace;
             font-size: 14px;
-            height: 400px;
+            height: 450px;
             overflow-y: auto;
             color: #00ff88;
+            line-height: 1.6;
         }
         .terminal .tx {
             color: #ffcc00;
+            background-color: rgba(255, 204, 0, 0.05);
+            padding: 2px 8px;
+            margin: 4px 0;
+            border-radius: 4px;
+            border-left: 3px solid #ffcc00;
         }
         .terminal .rx {
             color: #00ff88;
+            background-color: rgba(0, 255, 136, 0.05);
+            padding: 2px 8px;
+            margin: 4px 0;
+            border-radius: 4px;
+            border-left: 3px solid #00ff88;
         }
         .terminal .system {
             color: #8888ff;
+            background-color: rgba(136, 136, 255, 0.05);
+            padding: 2px 8px;
+            margin: 4px 0;
+            border-radius: 4px;
+            border-left: 3px solid #8888ff;
+            font-style: italic;
         }
         .form-control, .form-select {
             background-color: #2a2a4a;
@@ -133,24 +150,28 @@
                         <div class="mb-3">
                             <label class="form-label">端口</label>
                             <select class="form-select" id="port-select">
+                                <option value="COM1">COM1</option>
+                                <option value="COM2">COM2</option>
+                                <option value="COM3">COM3</option>
                                 <option value="COM4" selected>COM4</option>
+                                <option value="COM5">COM5</option>
+                                <option value="COM6">COM6</option>
+                                <option value="COM7">COM7</option>
+                                <option value="COM8">COM8</option>
                             </select>
-                            <button class="btn btn-sm btn-secondary mt-2" onclick="refreshPorts()">
-                                刷新端口
-                            </button>
                         </div>
 
                         <div class="mb-3">
                             <label class="form-label">波特率</label>
                             <select class="form-select" id="baudrate-select">
-                                <option value="9600">9600</option>
+                                <option value="1200">1200</option>
+                                <option value="2400">2400</option>
+                                <option value="4800">4800</option>
+                                <option value="9600" selected>9600 (常用)</option>
                                 <option value="19200">19200</option>
                                 <option value="38400">38400</option>
                                 <option value="57600">57600</option>
-                                <option value="115200" selected>115200</option>
-                                <option value="230400">230400</option>
-                                <option value="460800">460800</option>
-                                <option value="921600">921600</option>
+                                <option value="115200">115200 (高速)</option>
                             </select>
                         </div>
 
@@ -513,12 +534,40 @@ AT+CSQ"></textarea>
             document.getElementById('batch-commands-input').value = '';
         }
 
+        function formatTime() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            const milliseconds = String(now.getMilliseconds()).padStart(3, '0');
+            return `${hours}:${minutes}:${seconds}.${milliseconds}`;
+        }
+
         function addTerminalMessage(message, type) {
             const terminal = document.getElementById('terminal');
-            const span = document.createElement('span');
-            span.className = type;
-            span.textContent = message;
-            terminal.appendChild(span);
+            const timestamp = formatTime();
+            
+            const lines = message.split('\n');
+            lines.forEach((line, index) => {
+                if (line.trim()) {
+                    const div = document.createElement('div');
+                    div.className = type;
+                    
+                    const timeSpan = document.createElement('span');
+                    timeSpan.style.color = '#666';
+                    timeSpan.style.marginRight = '10px';
+                    timeSpan.style.fontSize = '12px';
+                    timeSpan.textContent = `[${timestamp}]`;
+                    
+                    const contentSpan = document.createElement('span');
+                    contentSpan.textContent = line;
+                    
+                    div.appendChild(timeSpan);
+                    div.appendChild(contentSpan);
+                    terminal.appendChild(div);
+                }
+            });
+            
             terminal.scrollTop = terminal.scrollHeight;
         }
 
